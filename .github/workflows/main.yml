@@ -11,23 +11,20 @@ jobs:
           unzip -o *.zip
           cp -rf */src . || true
           python3 -c '
+          import re
           p = "src/main/java/dev/vegas/casino/VegasCasino.java"
           s = open(p).read()
           s = s.replace("player.getGameProfile().getName()", "player.getName().getString()")
-          old_block = """int removed = source.getServer().getCommandManager().executeWithPrefix(
-                  source.getServer().getCommandSource(),
-                  "clear " + playerName + " minecraft:diamond " + diamonds
-          );"""
           new_block = """int removed = 0;
-          for (int i = 0; i < player.getInventory().size() && removed < diamonds; i++) {
-              var stack = player.getInventory().getStack(i);
-              if (stack.isOf(net.minecraft.item.Items.DIAMOND)) {
-                  int take = Math.min(diamonds - removed, stack.getCount());
-                  stack.decrement(take);
-                  removed += take;
-              }
-          }"""
-          s = s.replace(old_block, new_block)
+                  for (int i = 0; i < player.getInventory().size() && removed < diamonds; i++) {
+                      var stack = player.getInventory().getStack(i);
+                      if (stack.isOf(net.minecraft.item.Items.DIAMOND)) {
+                          int take = Math.min(diamonds - removed, stack.getCount());
+                          stack.decrement(take);
+                          removed += take;
+                      }
+                  }"""
+          s = re.sub(r"int removed\s*=\s*source\.getServer\(\)\.getCommandManager\(\)\.executeWithPrefix\([^;]+\);", new_block, s)
           s = s.replace("executeWithPrefix", "parseAndExecute")
           open(p, "w").write(s)
 
