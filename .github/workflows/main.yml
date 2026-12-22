@@ -6,15 +6,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Unzip project
+      - name: Unzip and patch code
         run: |
           unzip -o *.zip
           cp -rf */src . || true
+          sed -i 's/player\.getGameProfile()\.getName()/player.getName().getString()/g' src/main/java/dev/vegas/casino/VegasCasino.java
+          sed -i 's/executeWithPrefix/parseAndExecute/g' src/main/java/dev/vegas/casino/VegasCasino.java
       - uses: actions/setup-java@v4
         with:
           java-version: '21'
           distribution: 'temurin'
-      - uses: gradle/actions/setup-gradle@v3
+      - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.2.1'
       - run: gradle build
