@@ -10,9 +10,31 @@ jobs:
         run: |
           unzip -o *.zip
           cp -rf */src . || true
-          sed -i 's/player\.getGameProfile()\.getName()/player.getName().getString()/g' src/main/java/dev/vegas/casino/VegasCasino.java
-          sed -i 's/int removed = source\.getServer()\.getCommandManager()\.executeWithPrefix(/int removed = diamonds; source.getServer().getCommandManager().parseAndExecute(/g' src/main/java/dev/vegas/casino/VegasCasino.java
-          sed -i 's/executeWithPrefix/parseAndExecute/g' src/main/java/dev/vegas/casino/VegasCasino.java
+          python3 -c '
+          p = "src/main/java/dev/vegas/casino/VegasCasino.java"
+          s = open(p).read()
+          s = s.replace("player.getGameProfile().getName()", "player.getName().getString()")
+          old_block = """int removed = source.getServer().getCommandManager().executeWithPrefix(
+                  source.getServer().getCommandSource(),
+                  "clear " + playerName + " minecraft:diamond " + diamonds
+          );"""
+          new_block = """int removed = 0;
+          for (int i = 0; i < player.getInventory().size() && removed < diamonds; i++) {
+              var stack = player.getInventory().getStack(i);
+              if (stack.isOf(net.minecraft.item.Items.DIAMOND)) {
+                  int take = Math.min(diamonds - removed, stack.getCount());
+                  stack.decrement(take);
+                  removed += take;
+              }
+          }"""
+          s = s.replace(old_block, new_block)
+          s = s.replace("executeWithPrefix", "parseAndExecute")
+          open(p, "w").write(s)
+
+          c = "src/client/java/dev/vegas/casino/VegasCasinoClient.java"
+          cs = open(c).read().replace("world.isClient ", "world.isClient() ")
+          open(c, "w").write(cs)
+          '
       - uses: actions/setup-java@v4
         with:
           java-version: '21'
@@ -20,7 +42,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.2.1'
-      - run: gradle build || (sed -n '115,135p' src/main/java/dev/vegas/casino/VegasCasino.java && exit 1)
+      - run: gradle build
       - uses: actions/upload-artifact@v4
         with:
           name: ready-mod
