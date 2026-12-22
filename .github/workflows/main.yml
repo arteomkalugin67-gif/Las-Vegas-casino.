@@ -15,7 +15,25 @@ jobs:
           p = "src/main/java/dev/vegas/casino/VegasCasino.java"
           s = open(p).read()
           s = s.replace("player.getGameProfile().getName()", "player.getName().getString()")
-          new_block = """int removed = 0;
+
+          old_block_reg = """public static final Block SLOT_MACHINE = Registry.register(
+                  Registries.BLOCK,
+                  Identifier.of("vegas_casino", "slot_machine"),
+                  new Block(AbstractBlock.Settings.copy(Blocks.RED_CONCRETE).strength(3.5F))
+          );"""
+          new_block_reg = """public static final net.minecraft.registry.RegistryKey<Block> SLOT_MACHINE_KEY = net.minecraft.registry.RegistryKey.of(net.minecraft.registry.RegistryKeys.BLOCK, Identifier.of("vegas_casino", "slot_machine"));
+          public static final Block SLOT_MACHINE = Registry.register(
+                  Registries.BLOCK,
+                  SLOT_MACHINE_KEY,
+                  new Block(AbstractBlock.Settings.copy(Blocks.RED_CONCRETE).registryKey(SLOT_MACHINE_KEY).strength(3.5F))
+          );"""
+          s = re.sub(r"public static final Block SLOT_MACHINE\s*=\s*Registry\.register\([^;]+\);", new_block_reg, s)
+
+          new_item_reg = """var itemKey = net.minecraft.registry.RegistryKey.of(net.minecraft.registry.RegistryKeys.ITEM, Identifier.of("vegas_casino", "slot_machine"));
+                  Registry.register(Registries.ITEM, itemKey, new BlockItem(SLOT_MACHINE, new Item.Settings().registryKey(itemKey)));"""
+          s = re.sub(r"Registry\.register\(\s*Registries\.ITEM,\s*Identifier\.of\(\"vegas_casino\",\s*\"slot_machine\"\),\s*new BlockItem\(SLOT_MACHINE,\s*new Item\.Settings\(\)\)\s*\);", new_item_reg, s)
+
+          new_clear = """int removed = 0;
                   for (int i = 0; i < player.getInventory().size() && removed < diamonds; i++) {
                       var stack = player.getInventory().getStack(i);
                       if (stack.isOf(net.minecraft.item.Items.DIAMOND)) {
@@ -24,7 +42,7 @@ jobs:
                           removed += take;
                       }
                   }"""
-          s = re.sub(r"int removed\s*=\s*source\.getServer\(\)\.getCommandManager\(\)\.executeWithPrefix\([^;]+\);", new_block, s)
+          s = re.sub(r"int removed\s*=\s*source\.getServer\(\)\.getCommandManager\(\)\.executeWithPrefix\([^;]+\);", new_clear, s)
           s = s.replace("executeWithPrefix", "parseAndExecute")
           open(p, "w").write(s)
 
