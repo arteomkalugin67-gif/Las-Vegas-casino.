@@ -28,7 +28,9 @@ public final class VegasCasinoClient implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openCasino.wasPressed()) {
-                client.setScreen(new CasinoScreen());
+                if (client.currentScreen == null) {
+                    client.setScreen(new CasinoScreen());
+                }
             }
         });
 

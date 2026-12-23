@@ -19,8 +19,10 @@ in the `mods` folder for Minecraft 1.21.11.
 ## Play
 
 - Press **K** or run `/casino` to open the interface.
-- Deposits exchange diamonds at **1 diamond = 10 chips**.
-- Withdrawals exchange chips back at the same rate.
+- Deposits exchange at **1 diamond = 1 chip**.
+- Withdrawals use the same rate: **1 chip = 1 diamond**.
+- Enter a custom bet of 10–1,000 chips on the games or roulette screen before
+  choosing a game or roulette outcome.
 - Select **Build Casino** in the bank screen to build the expanded resort
   around you. Its entrance faces negative Z; use a clear area.
 - Select **Install Slot Machines** after building. The 30 red terminals become
@@ -37,7 +39,7 @@ in the `mods` folder for Minecraft 1.21.11.
   games. Open **Leaderboard** in the GUI or run `/vegas top spent`,
   `/vegas top lost`, or `/vegas top won`. It ranks the top 10 known players.
 - Server operators can run `/vegas balance`, `/vegas deposit <diamonds>`,
-  `/vegas withdraw <diamonds>`, `/vegas slots <bet>`,
+  `/vegas withdraw <chips>`, `/vegas slots <bet>`,
   `/vegas blackjack start <bet>`, `/vegas blackjack hit`,
   `/vegas blackjack stand`, and `/vegas roulette <bet> <choice>`.
 

@@ -4,18 +4,24 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.text.Text;
 
 public final class CasinoScreen extends Screen {
     private static final int PANEL_WIDTH = 560;
-    private static final int PANEL_HEIGHT = 330;
+    private static final int BANK_PANEL_HEIGHT = 330;
+    private static final int GAME_PANEL_HEIGHT = 400;
     private static final int SIDEBAR_WIDTH = 132;
     private static final int BUTTON_WIDTH = 182;
     private static final int BUTTON_HEIGHT = 22;
+    private static final int ANIMATION_DURATION = 72;
     private final int page;
     private int animationTicks;
     private int animationType;
     private int animationSeed;
+    private String pendingCommand;
+    private TextFieldWidget betInput;
+    private String betError;
 
     public CasinoScreen() {
         this(0);
@@ -28,41 +34,52 @@ public final class CasinoScreen extends Screen {
 
     @Override
     protected void init() {
+        int panelHeight = panelHeight();
         int panelLeft = width / 2 - PANEL_WIDTH / 2;
-        int panelTop = height / 2 - PANEL_HEIGHT / 2;
+        int panelTop = height / 2 - panelHeight / 2;
         int sidebarLeft = panelLeft + 16;
         int contentLeft = panelLeft + SIDEBAR_WIDTH + 18;
         int secondColumnLeft = contentLeft + BUTTON_WIDTH + 10;
 
+        if (page == 1 || page == 2) {
+            betInput = new TextFieldWidget(
+                textRenderer, contentLeft, panelTop + 98, 100, 20, Text.literal("Ставка")
+            );
+            betInput.setMaxLength(4);
+            betInput.setTextPredicate(value ->
+                value.isEmpty() || value.chars().allMatch(Character::isDigit)
+            );
+            addDrawableChild(betInput);
+        }
+
         if (page == 0) {
             addButton("Показать баланс", "vegas balance", contentLeft, panelTop + 74);
-            addButton("Депозит: 1 алмаз", "vegas deposit 1", contentLeft, panelTop + 118);
-            addButton("Депозит: 5 алмазов", "vegas deposit 5", secondColumnLeft, panelTop + 118);
-            addButton("Депозит: 10 алмазов", "vegas deposit 10", contentLeft, panelTop + 146);
-            addButton("Вывести 1 алмаз", "vegas withdraw 1", contentLeft, panelTop + 194);
-            addButton("Вывести 5 алмазов", "vegas withdraw 5", secondColumnLeft, panelTop + 194);
-            addButton("Вывести 10 алмазов", "vegas withdraw 10", contentLeft, panelTop + 222);
+            addButton("Внести 1 алмаз → 1 фишка", "vegas deposit 1", contentLeft, panelTop + 118);
+            addButton("Внести 5 алмазов → 5 фишек", "vegas deposit 5",
+                secondColumnLeft, panelTop + 118);
+            addButton("Внести 10 алмазов → 10 фишек", "vegas deposit 10",
+                contentLeft, panelTop + 146);
+            addButton("Вывести 1 алмаз (1 фишка)", "vegas withdraw 1",
+                contentLeft, panelTop + 194);
+            addButton("Вывести 5 алмазов (5 фишек)", "vegas withdraw 5",
+                secondColumnLeft, panelTop + 194);
+            addButton("Вывести 10 алмазов (10 фишек)", "vegas withdraw 10",
+                contentLeft, panelTop + 222);
             addButton("Построить казино", "function vegas_casino:build", secondColumnLeft, panelTop + 222);
             addButton("Установить автоматы", "function vegas_casino:install_machines",
                 contentLeft, panelTop + 250);
         } else if (page == 1) {
-            addGameButton("Слоты: 10", "vegas slots 10", contentLeft, panelTop + 98, 1);
-            addGameButton("Слоты: 50", "vegas slots 50", secondColumnLeft, panelTop + 98, 1);
-            addGameButton("Слоты: 100", "vegas slots 100", contentLeft, panelTop + 126, 1);
-            addGameButton("21 очко: 10", "vegas blackjack start 10", contentLeft, panelTop + 174, 2);
-            addGameButton("21 очко: 50", "vegas blackjack start 50", secondColumnLeft, panelTop + 174, 2);
-            addGameButton("21 очко: 100", "vegas blackjack start 100", contentLeft, panelTop + 202, 2);
-            addGameButton("Взять карту", "vegas blackjack hit", contentLeft, panelTop + 250, 2);
-            addGameButton("Остановиться", "vegas blackjack stand", secondColumnLeft, panelTop + 250, 2);
+            addGameButton("Играть в слоты", "vegas slots %BET%", contentLeft, panelTop + 188, 1);
+            addGameButton("Начать игру", "vegas blackjack start %BET%", contentLeft, panelTop + 286, 2);
+            addGameButton("Взять карту", "vegas blackjack hit", contentLeft, panelTop + 324, 2);
+            addGameButton("Остановиться", "vegas blackjack stand", secondColumnLeft, panelTop + 324, 2);
         } else if (page == 2) {
-            addGameButton("Красное: 10", "vegas roulette 10 red", contentLeft, panelTop + 98, 3);
-            addGameButton("Чёрное: 10", "vegas roulette 10 black", secondColumnLeft, panelTop + 98, 3);
-            addGameButton("Красное: 50", "vegas roulette 50 red", contentLeft, panelTop + 126, 3);
-            addGameButton("Чёрное: 50", "vegas roulette 50 black", secondColumnLeft, panelTop + 126, 3);
-            addGameButton("Чётное: 10", "vegas roulette 10 even", contentLeft, panelTop + 174, 3);
-            addGameButton("Нечётное: 10", "vegas roulette 10 odd", secondColumnLeft, panelTop + 174, 3);
-            addGameButton("Число 7: 10", "vegas roulette 10 7", contentLeft, panelTop + 202, 3);
-            addGameButton("Число 21: 10", "vegas roulette 10 21", secondColumnLeft, panelTop + 202, 3);
+            addGameButton("Красное", "vegas roulette %BET% red", contentLeft, panelTop + 188, 3);
+            addGameButton("Чёрное", "vegas roulette %BET% black", secondColumnLeft, panelTop + 188, 3);
+            addGameButton("Чётное", "vegas roulette %BET% even", contentLeft, panelTop + 216, 3);
+            addGameButton("Нечётное", "vegas roulette %BET% odd", secondColumnLeft, panelTop + 216, 3);
+            addGameButton("Число 7", "vegas roulette %BET% 7", contentLeft, panelTop + 286, 3);
+            addGameButton("Число 21", "vegas roulette %BET% 21", secondColumnLeft, panelTop + 286, 3);
         } else {
             addButton("Топ потраченных", "vegas top spent", contentLeft, panelTop + 98);
             addButton("Топ проигранных", "vegas top lost", secondColumnLeft, panelTop + 98);
@@ -73,7 +90,11 @@ public final class CasinoScreen extends Screen {
         addNavigation("Игры", 1, sidebarLeft, panelTop + 122);
         addNavigation("Рулетка", 2, sidebarLeft, panelTop + 150);
         addNavigation("Лидеры", 3, sidebarLeft, panelTop + 178);
-        addButton("Закрыть", null, sidebarLeft, panelTop + 278);
+        addButton("Закрыть", null, sidebarLeft, panelTop + panelHeight - 52);
+    }
+
+    private int panelHeight() {
+        return page == 1 || page == 2 ? GAME_PANEL_HEIGHT : BANK_PANEL_HEIGHT;
     }
 
     private void addButton(
@@ -83,6 +104,9 @@ public final class CasinoScreen extends Screen {
         int y
     ) {
         addDrawableChild(ButtonWidget.builder(Text.literal(label), button -> {
+            if (animationTicks > 0) {
+                return;
+            }
             if (command == null) {
                 close();
             } else {
@@ -99,10 +123,29 @@ public final class CasinoScreen extends Screen {
         int type
     ) {
         addDrawableChild(ButtonWidget.builder(Text.literal(label), button -> {
+            if (animationTicks > 0) {
+                return;
+            }
+            String resolvedCommand = command;
+            if (command.contains("%BET%")) {
+                int bet;
+                try {
+                    bet = Integer.parseInt(betInput.getText());
+                } catch (NumberFormatException exception) {
+                    betError = "Введи ставку от 10 до 1000";
+                    return;
+                }
+                if (bet < 10 || bet > 1000) {
+                    betError = "Введи ставку от 10 до 1000";
+                    return;
+                }
+                resolvedCommand = command.replace("%BET%", Integer.toString(bet));
+            }
+            betError = null;
             animationType = type;
-            animationTicks = 48;
+            animationTicks = ANIMATION_DURATION;
             animationSeed = (animationSeed + 7) % 36;
-            VegasCasinoClient.sendCommand(command);
+            pendingCommand = resolvedCommand;
         }).dimensions(x, y, BUTTON_WIDTH, BUTTON_HEIGHT).build());
     }
 
@@ -112,18 +155,20 @@ public final class CasinoScreen extends Screen {
         int x,
         int y
     ) {
-        addDrawableChild(ButtonWidget.builder(Text.literal(label), button ->
-            MinecraftClient.getInstance().setScreen(new CasinoScreen(destination))
-        ).dimensions(x, y, 100, BUTTON_HEIGHT).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal(label), button -> {
+            if (animationTicks == 0) {
+                MinecraftClient.getInstance().setScreen(new CasinoScreen(destination));
+            }
+        }).dimensions(x, y, 100, BUTTON_HEIGHT).build());
     }
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         renderBackground(context, mouseX, mouseY, delta);
         int panelLeft = width / 2 - PANEL_WIDTH / 2;
-        int panelTop = height / 2 - PANEL_HEIGHT / 2;
+        int panelTop = height / 2 - panelHeight() / 2;
         int panelRight = panelLeft + PANEL_WIDTH;
-        int panelBottom = panelTop + PANEL_HEIGHT;
+        int panelBottom = panelTop + panelHeight();
         int contentLeft = panelLeft + SIDEBAR_WIDTH + 18;
         int contentRight = panelRight - 16;
 
@@ -147,7 +192,7 @@ public final class CasinoScreen extends Screen {
         context.fill(contentLeft, panelTop + 38, contentRight, panelTop + 39, 0xFF34374A);
 
         String subtitle = switch (page) {
-            case 0 -> "Банк • 1 алмаз = 10 фишек";
+            case 0 -> "Банк • ввод и вывод: 1 алмаз = 1 фишка";
             case 1 -> "Слоты и 21 очко • выигрыш зачисляется на баланс";
             case 2 -> "Европейская рулетка • 0–36 • красное, чёрное или число";
             default -> "Статистика сервера • общие суммы по всем играм";
@@ -163,29 +208,42 @@ public final class CasinoScreen extends Screen {
             drawSection(context, "Пополнение фишек", contentLeft, panelTop + 112);
             drawSection(context, "Вывод и казино", contentLeft, panelTop + 188);
         } else if (page == 1) {
-            drawCard(context, contentLeft - 8, panelTop + 66, contentRight + 8, panelTop + 158);
-            drawCard(context, contentLeft - 8, panelTop + 166, contentRight + 8, panelTop + 278);
-            drawSection(context, "Слоты", contentLeft, panelTop + 68);
-            drawSection(context, "21 очко", contentLeft, panelTop + 168);
+            drawCard(context, contentLeft - 8, panelTop + 66, contentRight + 8, panelTop + 146);
+            drawCard(context, contentLeft - 8, panelTop + 156, contentRight + 8, panelTop + 248);
+            drawCard(context, contentLeft - 8, panelTop + 256, contentRight + 8, panelTop + 368);
+            drawSection(context, "Анимация раунда", contentLeft, panelTop + 68);
+            drawSection(context, "Ставка (10–1000 фишек)", contentLeft, panelTop + 84);
+            drawSection(context, "Слоты", contentLeft, panelTop + 158);
+            drawSection(context, "21 очко", contentLeft, panelTop + 258);
         } else if (page == 2) {
-            drawCard(context, contentLeft - 8, panelTop + 66, contentRight + 8, panelTop + 158);
-            drawCard(context, contentLeft - 8, panelTop + 166, contentRight + 8, panelTop + 230);
-            drawSection(context, "Цвет", contentLeft, panelTop + 68);
-            drawSection(context, "Четность и числа", contentLeft, panelTop + 168);
+            drawCard(context, contentLeft - 8, panelTop + 66, contentRight + 8, panelTop + 146);
+            drawCard(context, contentLeft - 8, panelTop + 156, contentRight + 8, panelTop + 248);
+            drawCard(context, contentLeft - 8, panelTop + 256, contentRight + 8, panelTop + 320);
+            drawSection(context, "Анимация раунда", contentLeft, panelTop + 68);
+            drawSection(context, "Цвет и чётность", contentLeft, panelTop + 158);
+            drawSection(context, "Числа", contentLeft, panelTop + 258);
         } else {
             drawCard(context, contentLeft - 8, panelTop + 66, contentRight + 8, panelTop + 158);
             drawSection(context, "Рейтинг", contentLeft, panelTop + 68);
         }
 
         if (animationTicks > 0) {
+            int pulse = (animationTicks / 5) % 2 == 0 ? 0xFFF0C35A : 0xFFB8A1FF;
+            context.drawTextWithShadow(textRenderer, Text.literal("КРУТИМСЯ..."),
+                contentLeft, panelTop + 130, pulse);
             int effectRight = contentRight - 4;
             if (animationType == 1) {
-                drawSlotAnimation(context, effectRight - 102, panelTop + 68);
+                drawSlotAnimation(context, effectRight - 142, panelTop + 82);
             } else if (animationType == 2) {
-                drawBlackjackAnimation(context, effectRight - 102, panelTop + 68);
+                drawBlackjackAnimation(context, effectRight - 122, panelTop + 78);
             } else if (animationType == 3) {
-                drawRouletteAnimation(context, effectRight - 64, panelTop + 68);
+                drawRouletteAnimation(context, effectRight - 82, panelTop + 74);
             }
+        }
+
+        if (betError != null) {
+            context.drawTextWithShadow(textRenderer, Text.literal(betError),
+                contentLeft, panelTop + 130, 0xFFFF5555);
         }
 
         super.render(context, mouseX, mouseY, delta);
@@ -193,48 +251,49 @@ public final class CasinoScreen extends Screen {
 
     private void drawSlotAnimation(DrawContext context, int x, int y) {
         String[] symbols = {"7", "◆", "★", "♣", "♦"};
-        int speed = Math.max(1, animationTicks / 12);
+        int elapsed = ANIMATION_DURATION - animationTicks;
+        int speed = elapsed < 52 ? elapsed / 3 : 17 + (elapsed - 52) / 8;
         for (int reel = 0; reel < 3; reel++) {
-            int rx = x + reel * 34;
-            context.fill(rx - 2, y - 2, rx + 30, y + 34, 0xFF080912);
-            context.fill(rx - 1, y - 1, rx + 29, y + 33, 0xFFF2C14E);
+            int rx = x + reel * 46;
+            context.fill(rx - 3, y - 3, rx + 40, y + 48, 0xFF080912);
+            context.fill(rx - 1, y - 1, rx + 38, y + 46, 0xFFF2C14E);
             int symbolIndex = (animationSeed + reel * 2 + speed + reel) % symbols.length;
             context.drawCenteredTextWithShadow(textRenderer, Text.literal(symbols[symbolIndex]),
-                rx + 14, y + 10, reel % 2 == 0 ? 0xFF2A2238 : 0xFF6F2A4A);
+                rx + 19, y + 15, reel % 2 == 0 ? 0xFF2A2238 : 0xFF6F2A4A);
         }
     }
 
     private void drawBlackjackAnimation(DrawContext context, int x, int y) {
         String[] cards = {"A", "K", "9", "Q", "J"};
         for (int card = 0; card < 3; card++) {
-            int cx = x + card * 32;
+            int cx = x + card * 38;
             int cy = y + (card == 1 ? 4 : 0);
-            context.fill(cx - 2, cy - 2, cx + 25, cy + 36, 0xFF2A1D35);
-            context.fill(cx, cy, cx + 21, cy + 32, 0xFFF7F3E8);
-            int cardIndex = (animationSeed + card + animationTicks / 8) % cards.length;
+            context.fill(cx - 3, cy - 3, cx + 32, cy + 48, 0xFF2A1D35);
+            context.fill(cx, cy, cx + 28, cy + 44, 0xFFF7F3E8);
+            int cardIndex = (animationSeed + card + animationTicks / 5) % cards.length;
             context.drawTextWithShadow(textRenderer, Text.literal(cards[cardIndex]),
-                cx + 5, cy + 6, card % 2 == 0 ? 0xFFD33A3A : 0xFF20232C);
+                cx + 8, cy + 10, card % 2 == 0 ? 0xFFD33A3A : 0xFF20232C);
         }
     }
 
     private void drawRouletteAnimation(DrawContext context, int x, int y) {
-        int size = 58;
+        int size = 76;
         context.fill(x - 3, y - 3, x + size + 3, y + size + 3, 0xFF3A2818);
         context.fill(x, y, x + size, y + size, 0xFF20232C);
-        int inner = size - 14;
-        context.fill(x + 7, y + 7, x + 7 + inner, y + 7 + inner, 0xFFE3B15A);
+        int inner = size - 18;
+        context.fill(x + 9, y + 9, x + 9 + inner, y + 9 + inner, 0xFFE3B15A);
 
-        int offset = (animationTicks * 5 + animationSeed) % 360;
+        int offset = ((ANIMATION_DURATION - animationTicks) * 7 + animationSeed) % 360;
         for (int sector = 0; sector < 8; sector++) {
-            int sx = x + 11 + ((offset + sector * 45) % 360) / 30;
-            int sy = y + 11 + ((offset * 2 + sector * 45) % 360) / 30;
+            int sx = x + 13 + ((offset + sector * 45) % 360) / 24;
+            int sy = y + 13 + ((offset * 2 + sector * 45) % 360) / 24;
             int color = sector % 2 == 0 ? 0xFFD54A4A : 0xFF262A32;
-            context.fill(sx, sy, sx + 8, sy + 8, color);
+            context.fill(sx, sy, sx + 10, sy + 10, color);
         }
 
-        int ballOffset = (animationTicks * 9 + animationSeed) % 16;
-        context.fill(x + 25 + ballOffset / 2, y + 25 - ballOffset / 4,
-            x + 31 + ballOffset / 2, y + 31 - ballOffset / 4, 0xFFFFFFFF);
+        int ballOffset = ((ANIMATION_DURATION - animationTicks) * 11 + animationSeed) % 20;
+        context.fill(x + 33 + ballOffset / 2, y + 33 - ballOffset / 4,
+            x + 40 + ballOffset / 2, y + 40 - ballOffset / 4, 0xFFFFFFFF);
     }
 
     private void drawCard(DrawContext context, int left, int top, int right, int bottom) {
@@ -251,6 +310,17 @@ public final class CasinoScreen extends Screen {
     public void tick() {
         if (animationTicks > 0) {
             animationTicks--;
+            if (animationTicks == 0 && pendingCommand != null) {
+                VegasCasinoClient.sendCommand(pendingCommand);
+                pendingCommand = null;
+            }
+        }
+    }
+
+    @Override
+    public void close() {
+        if (animationTicks == 0) {
+            super.close();
         }
     }
 

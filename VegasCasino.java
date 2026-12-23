@@ -73,10 +73,10 @@ public final class VegasCasino implements ModInitializer {
                             IntegerArgumentType.getInteger(context, "diamonds")
                         ))))
                 .then(literal("withdraw")
-                    .then(argument("diamonds", IntegerArgumentType.integer(1, 64))
+                    .then(argument("chips", IntegerArgumentType.integer(1, 64))
                         .executes(context -> withdraw(
                             context.getSource(),
-                            IntegerArgumentType.getInteger(context, "diamonds")
+                            IntegerArgumentType.getInteger(context, "chips")
                         ))))
                 .then(literal("slots")
                     .then(argument("bet", IntegerArgumentType.integer(10, 1000))
@@ -135,33 +135,35 @@ public final class VegasCasino implements ModInitializer {
             return 0;
         }
 
-        int credited = diamonds * 10;
+        int credited = diamonds;
         setBalance(source.getServer(), player, balance(source.getServer(), player) + credited);
-        player.sendMessage(Text.literal("Зачислено " + credited + " фишек.")
+        player.sendMessage(Text.literal("Зачислено " + credited + " фишек ("
+            + diamonds + " алмазов).")
             .formatted(Formatting.GREEN), false);
         return credited;
     }
 
-    private static int withdraw(ServerCommandSource source, int diamonds) {
+    private static int withdraw(ServerCommandSource source, int chips) {
         ServerPlayerEntity player = player(source);
         if (player == null) return 0;
 
-        int cost = diamonds * 10;
         int current = balance(source.getServer(), player);
-        if (current < cost) {
-            player.sendMessage(Text.literal("Нужно " + cost + " фишек для вывода "
-                + diamonds + " алмазов.").formatted(Formatting.RED), false);
+        if (current < chips) {
+            player.sendMessage(Text.literal("Нужно " + chips + " фишек для вывода "
+                + chips + " алмазов.").formatted(Formatting.RED), false);
             return 0;
         }
 
-        setBalance(source.getServer(), player, current - cost);
+        int diamonds = chips;
+        setBalance(source.getServer(), player, current - chips);
         source.getServer().getCommandManager().executeWithPrefix(
             source.getServer().getCommandSource(),
             "give " + player.getGameProfile().getName() + " minecraft:diamond " + diamonds
         );
-        player.sendMessage(Text.literal("Выведено " + diamonds + " алмазов.")
+        player.sendMessage(Text.literal("Выведено " + diamonds + " алмазов за "
+            + chips + " фишек.")
             .formatted(Formatting.GREEN), false);
-        return diamonds;
+        return chips;
     }
 
     private static int playSlots(ServerCommandSource source, int bet) {
