@@ -10,6 +10,9 @@ jobs:
         run: |
           unzip -o *.zip
           cp -rf */src . || true
+          cp VegasCasino.java src/main/java/dev/vegas/casino/VegasCasino.java
+          cp VegasCasinoClient.java src/client/java/dev/vegas/casino/VegasCasinoClient.java
+          cp CasinoScreen.java src/client/java/dev/vegas/casino/CasinoScreen.java
           python3 -c '
           import re
           p = "src/main/java/dev/vegas/casino/VegasCasino.java"
