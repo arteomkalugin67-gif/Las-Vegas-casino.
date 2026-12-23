@@ -16,11 +16,6 @@ jobs:
           s = open(p).read()
           s = s.replace("player.getGameProfile().getName()", "player.getName().getString()")
 
-          old_block_reg = """public static final Block SLOT_MACHINE = Registry.register(
-                  Registries.BLOCK,
-                  Identifier.of("vegas_casino", "slot_machine"),
-                  new Block(AbstractBlock.Settings.copy(Blocks.RED_CONCRETE).strength(3.5F))
-          );"""
           new_block_reg = """public static final net.minecraft.registry.RegistryKey<Block> SLOT_MACHINE_KEY = net.minecraft.registry.RegistryKey.of(net.minecraft.registry.RegistryKeys.BLOCK, Identifier.of("vegas_casino", "slot_machine"));
           public static final Block SLOT_MACHINE = Registry.register(
                   Registries.BLOCK,
@@ -49,6 +44,11 @@ jobs:
           c = "src/client/java/dev/vegas/casino/VegasCasinoClient.java"
           cs = open(c).read().replace("world.isClient ", "world.isClient() ")
           open(c, "w").write(cs)
+
+          sc = "src/client/java/dev/vegas/casino/CasinoScreen.java"
+          scs = open(sc).read()
+          scs = re.sub(r"this\.renderBackground\([^)]*\);", "// removed duplicate blur", scs)
+          open(sc, "w").write(scs)
           '
       - uses: actions/setup-java@v4
         with:
