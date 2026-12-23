@@ -47,7 +47,8 @@ jobs:
 
           sc = "src/client/java/dev/vegas/casino/CasinoScreen.java"
           scs = open(sc).read()
-          scs = re.sub(r"this\.renderBackground\([^)]*\);", "// removed duplicate blur", scs)
+          scs = re.sub(r"(this\.|super\.)?renderBackground\([^)]*\);", "// removed blur", scs)
+          scs = scs.replace("super.render(", "@Override public void renderBackground(net.minecraft.client.gui.DrawContext context, int mouseX, int mouseY, float delta) {}\n        super.render(")
           open(sc, "w").write(scs)
           '
       - uses: actions/setup-java@v4
